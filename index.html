@@ -67,6 +67,12 @@ body{overflow-x:hidden}
 .fevento span{overflow-wrap:anywhere}.fevento i{grid-column:1/-1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}.fevento b{display:block;height:100%;background:#8a7cee}
 @media(prefers-reduced-motion:no-preference){.entra{animation:entrar .55s cubic-bezier(.22,1,.36,1) backwards}}
 button.borrar{margin-left:auto;color:#c62f2a;border-color:#c62f2a}:root[data-theme=dark] button.borrar{color:#ff9a94;border-color:#ff9a94}
+.notas button,.notas button[aria-pressed=true]{background:none;border:0;padding:0}
+.notas svg{width:100%;max-width:60px;transition:transform .3s}.notas button[aria-pressed=true] svg{transform:scale(1.25)}
+body[data-n] .notas button[aria-pressed=false]{opacity:.6}
+#tiempo{height:5px;width:120px;margin:22px auto 6px;border-radius:9px;overflow:hidden;visibility:hidden}#tiempo.corre{visibility:visible;background:var(--line)}
+#tiempo i{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0)}#tiempo.corre i{animation:llenar 3s linear forwards}
+@keyframes llenar{to{transform:scaleX(1)}}
 </style>
 </head>
 <body>
@@ -81,8 +87,8 @@ button.borrar{margin-left:auto;color:#c62f2a;border-color:#c62f2a}:root[data-the
     </div>
     <div class="paso" data-p="2" hidden>
       <h1>¿Cómo estuvo?</h1>
-      <div id="grande" class="grande" aria-live="polite"><svg viewBox="0 0 100 100" aria-hidden="true"></svg><strong></strong></div><div class="notas" id="notas"></div>
-      <p class="nav"><button type="button" data-ir="1">Atrás</button><button type="button" class="pri" id="seguir" data-ir="3">Siguiente</button></p>
+      <div id="grande" class="grande" aria-live="polite"><svg viewBox="0 0 100 100" aria-hidden="true"></svg><strong></strong></div><div class="notas" id="notas"></div><div id="tiempo" aria-hidden="true"><i></i></div>
+      <p class="nav"><button type="button" data-ir="1">Atrás</button></p>
     </div>
     <div class="paso" data-p="3" hidden>
       <h1>¿Algo que quieras contarnos?</h1>
@@ -159,11 +165,12 @@ function animar(n){
   const mover=ahora=>{const t=Math.max(0,Math.min(1,(ahora-inicio)/dura)),s=t<.5?4*t*t*t:1-(2-2*t)**3/2;
     actual=a.map((v,i)=>de[i]+(v-de[i])*s);$('grande').querySelector('svg').innerHTML=dibujo(actual);if(t<1)cuadro=requestAnimationFrame(mover)};
   cuadro=requestAnimationFrame(mover)}
-for(let n=1;n<=5;n++){const b=el('button');b.type='button';b.innerHTML=cara(n);b.append(el('small','',NOMBRES[n-1]));b.onclick=()=>marcar(n);$('notas').append(b)}
+for(let n=1;n<=5;n++){const b=el('button');b.type='button';b.innerHTML=cara(n);b.setAttribute('aria-label',NOMBRES[n-1]);b.onclick=()=>{marcar(n);clearTimeout(espera);$('tiempo').classList.remove('corre');void $('tiempo').offsetWidth;$('tiempo').classList.add('corre');espera=setTimeout(()=>paso(3),3000)};$('notas').append(b)}
 marcar(0);
-function marcar(n){nota=n;$('grande').querySelector('strong').textContent=n?NOMBRES[n-1]:'Elige una cara';animar(n||3);$('seguir').disabled=!n;if(n)document.body.dataset.n=n;else delete document.body.dataset.n;[...$('notas').children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===n))}
-let turno=0;
+function marcar(n){nota=n;$('grande').querySelector('strong').textContent=n?NOMBRES[n-1]:'Elige una cara';animar(n||3);if(n)document.body.dataset.n=n;else delete document.body.dataset.n;[...$('notas').children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===n))}
+let turno=0,espera;
 async function paso(p){
+  clearTimeout(espera);$('tiempo').classList.remove('corre');
   const mio=++turno,pasos=[...document.querySelectorAll('.paso')],antes=pasos.find(d=>!d.hidden);
   let salida;
   if(antes&&+antes.dataset.p!==p&&antes.animate&&antes.offsetParent&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
