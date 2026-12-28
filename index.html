@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Evalúa el evento</title>
+<style>
+:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--ink:#17171a;--mut:#6b6b73;--line:#dcdcd8;--acc:#2657a3;--on:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#121214;--card:#1c1c20;--ink:#f1f1f3;--mut:#a3a3ab;--line:#33333a;--acc:#8db1ea;--on:#10131a}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main,header{max-width:640px;margin:auto;padding:16px}
+header{display:flex;justify-content:space-between;align-items:center}
+h1{font-size:30px;margin:8px 0}h2{font-size:20px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+select,input,textarea,button{font:inherit;color:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);padding:11px 14px}
+select,textarea,input{width:100%}
+button{cursor:pointer}button.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+.notas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.notas button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.fila input{flex:1;width:auto}
+.barra{display:grid;grid-template-columns:36px 1fr 48px;gap:8px;align-items:center;font-size:14px}
+.barra i{display:block;height:10px;border-radius:9px;background:var(--line);overflow:hidden}
+.barra b{display:block;height:100%;background:var(--acc)}
+.mut{color:var(--mut);font-size:14px}
+</style>
+</head>
+<body>
+<header><strong>Evaluación de eventos</strong><button id="acceso">Entrar</button></header>
+<main>
+<section id="publico">
+  <h1>¿Cómo estuvo el evento?</h1>
+  <form id="encuesta" class="card">
+    <label for="evento">Evento</label><select id="evento" required></select>
+    <label>Puntuación (1 = malo, 5 = excelente)</label><div class="notas" id="notas"></div>
+    <label for="comentario">Comentarios (opcional)</label><textarea id="comentario" rows="4" maxlength="1000"></textarea>
+    <p><button class="pri" id="enviar">Enviar respuesta</button></p>
+  </form>
+  <p id="aviso" role="status"></p>
+</section>
+<section id="login" hidden>
+  <form id="flogin" class="card"><h2>Iniciar sesión</h2>
+    <label for="correo">Correo</label><input id="correo" type="email" required>
+    <label for="clave">Contraseña</label><input id="clave" type="password" required>
+    <p><button class="pri">Entrar</button></p><p id="error" role="alert"></p></form>
+</section>
+<section id="panel" hidden>
+  <h1>Resultados</h1>
+  <div class="card"><h2>Eventos</h2>
+    <form id="nuevo" class="fila"><input id="nombre" placeholder="Nombre del evento" required aria-label="Nombre del evento"><button class="pri">Agregar</button></form></div>
+  <p><button id="excel" class="pri">Descargar Excel</button></p>
+  <div id="resultados"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// Pega aquí los datos de tu proyecto de Supabase
+const URL_SB='PEGA_TU_PROJECT_URL', KEY='PEGA_TU_PUBLISHABLE_KEY';
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+let db,eventos=[],respuestas=[],nota=0,sesion=false;
+for(let n=1;n<=5;n++){const b=el('button','',n);b.type='button';b.onclick=()=>marcar(n);$('notas').append(b)}
+function marcar(n){nota=n;[...$('notas').children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===n))}
+function vista(v){for(const s of ['publico','login','panel'])$(s).hidden=s!==v;$('acceso').textContent=sesion?'Salir':v==='login'?'Volver':'Entrar'}
+async function todo(tabla){let out=[];for(let i=0;;i+=1000){const {data,error}=await db.from(tabla).select('*').order('creado').order('id').range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)return out}}
+async function cargar(){
+  try{
+    eventos=await todo('ev_eventos');
+    const activos=eventos.filter(e=>e.activo);
+    $('evento').replaceChildren(new Option(activos.length?'Elige un evento':'No hay eventos abiertos',''),...activos.map(e=>new Option(e.nombre,e.id)));
+    if(sesion){respuestas=await todo('ev_respuestas');pintar()}
+  }catch(e){$('aviso').textContent='No se pudo cargar: '+e.message}
+}
+function pintar(){
+  $('resultados').replaceChildren(...eventos.map(e=>{
+    const r=respuestas.filter(x=>x.evento_id===e.id),c=el('div','card');
+    const prom=r.length?(r.reduce((a,x)=>a+x.puntuacion,0)/r.length).toFixed(1):'–';
+    const pos=r.length?Math.round(r.filter(x=>x.puntuacion>=4).length/r.length*100):0;
+    c.append(el('h2','',e.nombre),el('p','mut',`${r.length} respuestas · promedio ${prom} de 5 · ${pos}% puntuó 4 o 5`));
+    for(let n=5;n>=1;n--){const p=r.length?Math.round(r.filter(x=>x.puntuacion===n).length/r.length*100):0;
+      const f=el('div','barra'),i=el('i'),b=el('b');b.style.width=p+'%';i.append(b);f.append(el('span','',n+' ★'),i,el('span','',p+'%'));c.append(f)}
+    const com=r.filter(x=>x.comentario);
+    if(com.length){const d=el('details');d.append(el('summary','',`Comentarios (${com.length})`),...com.map(x=>el('p','',`${x.puntuacion} ★ · ${x.comentario}`)));c.append(d)}
+    const t=el('button','',e.activo?'Cerrar evaluación':'Reabrir evaluación');
+    t.onclick=async()=>{const {error}=await db.from('ev_eventos').update({activo:!e.activo}).eq('id',e.id);if(error)alert(error.message);cargar()};
+    c.append(el('p','mut',e.activo?'Abierto al público':'Cerrado'),t);return c}));
+}
+$('excel').onclick=()=>{
+  const libro=XLSX.utils.book_new(),nom=id=>(eventos.find(e=>e.id===id)||{}).nombre||'';
+  const resumen=eventos.map(e=>{const r=respuestas.filter(x=>x.evento_id===e.id);const f={Evento:e.nombre,Respuestas:r.length,Promedio:r.length?+(r.reduce((a,x)=>a+x.puntuacion,0)/r.length).toFixed(2):''};
+    for(let n=1;n<=5;n++)f['% nota '+n]=r.length?Math.round(r.filter(x=>x.puntuacion===n).length/r.length*100):0;return f});
+  XLSX.utils.book_append_sheet(libro,XLSX.utils.json_to_sheet(resumen),'Resumen');
+  XLSX.utils.book_append_sheet(libro,XLSX.utils.json_to_sheet(respuestas.map(x=>({Fecha:new Date(x.creado).toLocaleString('es-CL'),Evento:nom(x.evento_id),'Puntuación':x.puntuacion,Comentario:x.comentario||''}))),'Respuestas');
+  XLSX.writeFile(libro,'evaluaciones.xlsx');
+};
+$('encuesta').onsubmit=async ev=>{ev.preventDefault();
+  if(!nota){$('aviso').textContent='Elige una puntuación del 1 al 5.';return}
+  $('enviar').disabled=true;
+  const {error}=await db.from('ev_respuestas').insert({evento_id:$('evento').value,puntuacion:nota,comentario:$('comentario').value.trim()||null});
+  $('enviar').disabled=false;
+  if(error){$('aviso').textContent='No se pudo enviar: '+error.message;return}
+  $('encuesta').reset();marcar(0);$('aviso').textContent='¡Gracias! Tu respuesta quedó registrada.'};
+$('nuevo').onsubmit=async ev=>{ev.preventDefault();const {error}=await db.from('ev_eventos').insert({nombre:$('nombre').value.trim()});if(error)return alert(error.message);$('nuevo').reset();cargar()};
+$('flogin').onsubmit=async ev=>{ev.preventDefault();const {error}=await db.auth.signInWithPassword({email:$('correo').value,password:$('clave').value});$('error').textContent=error?'Correo o contraseña incorrectos.':''};
+$('acceso').onclick=async()=>{if(sesion)await db.auth.signOut();else vista($('login').hidden?'login':'publico')};
+if(URL_SB.startsWith('PEGA'))$('aviso').textContent='Falta conectar Supabase.';
+else{db=supabase.createClient(URL_SB,KEY);
+  db.auth.onAuthStateChange((_,s)=>{sesion=!!s;if(!s){respuestas=[];$('resultados').replaceChildren()}vista(s?'panel':'publico');setTimeout(cargar)})}
+</script>
+</body>
+</html>
