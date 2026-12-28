@@ -19,9 +19,13 @@ select,input,textarea,button{font:inherit;color:inherit;border:1px solid var(--l
 select,textarea,input{width:100%}
 button{cursor:pointer}button.pri{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
 .notas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.notas button[aria-pressed=true]{background:var(--acc);color:var(--on)}
+.notas button{padding:8px 2px}.notas svg{display:block;width:34px;margin:auto}.notas small{display:block;font-size:11px;margin-top:4px}
+.notas button[aria-pressed=true]{background:#4f4fc0;color:#fdf6a8;border-color:#4f4fc0}
+.grande{background:#fdf6a8;color:#4f4fc0;border-radius:16px;text-align:center;padding:18px;margin-bottom:10px}
+.grande svg{display:block;width:140px;margin:0 auto 6px}.grande strong{font-size:28px}
+.grande[data-n="1"],.grande[data-n="2"]{background:#4f4fc0;color:#fdf6a8}
 .fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.fila input{flex:1;width:auto}
-.barra{display:grid;grid-template-columns:36px 1fr 48px;gap:8px;align-items:center;font-size:14px}
+.barra{display:grid;grid-template-columns:72px 1fr 48px;gap:8px;align-items:center;font-size:14px}
 .barra i{display:block;height:10px;border-radius:9px;background:var(--line);overflow:hidden}
 .barra b{display:block;height:100%;background:var(--acc)}
 .mut{color:var(--mut);font-size:14px}
@@ -37,7 +41,7 @@ footer{text-align:center;padding:24px 16px}
   <h1>¿Cómo estuvo el evento?</h1>
   <form id="encuesta" class="card">
     <label for="evento">Evento</label><select id="evento" required></select>
-    <label>Puntuación (1 = malo, 5 = excelente)</label><div class="notas" id="notas"></div>
+    <label>¿Cómo te pareció?</label><div id="grande" class="grande" aria-live="polite"></div><div class="notas" id="notas"></div>
     <label for="comentario">Comentarios (opcional)</label><textarea id="comentario" rows="4" maxlength="1000"></textarea>
     <p><button class="pri" id="enviar">Enviar respuesta</button></p>
   </form>
@@ -66,8 +70,14 @@ const URL_SB='https://owjgnhqhxgkndlurwvrj.supabase.co', KEY='sb_publishable_UsM
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 let db,eventos=[],respuestas=[],nota=0,sesion=false;
-for(let n=1;n<=5;n++){const b=el('button','',n);b.type='button';b.onclick=()=>marcar(n);$('notas').append(b)}
-function marcar(n){nota=n;[...$('notas').children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===n))}
+const NOMBRES=['Muy malo','Malo','Regular','Bueno','Excelente'];
+const BOCAS=['M30 70Q50 48 70 70','M33 68Q50 56 67 68','M34 64H66','M32 59Q50 76 68 59','M28 56Q50 58 72 56Q68 80 50 80Q32 80 28 56Z'];
+function cara(n){
+  const ojos=n===5?'<path d="M28 41Q35 32 42 41M58 41Q65 32 72 41"/>':n===1?'<path d="M28 33L41 39L28 45M72 33L59 39L72 45"/>':'<circle cx="35" cy="39" r="3"/><circle cx="65" cy="39" r="3"/>';
+  return `<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="45"/>${ojos}<path d="${BOCAS[n-1]}"/></svg>`}
+for(let n=1;n<=5;n++){const b=el('button');b.type='button';b.innerHTML=cara(n);b.append(el('small','',NOMBRES[n-1]));b.onclick=()=>marcar(n);$('notas').append(b)}
+marcar(0);
+function marcar(n){nota=n;$('grande').innerHTML=cara(n||3);$('grande').append(el('strong','',n?NOMBRES[n-1]:'Elige una cara'));$('grande').dataset.n=n;[...$('notas').children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===n))}
 function vista(v){for(const s of ['publico','login','panel'])$(s).hidden=s!==v;$('acceso').textContent=sesion?'Salir':v==='login'?'Volver':'Entrar'}
 async function todo(tabla){let out=[];for(let i=0;;i+=1000){const {data,error}=await db.from(tabla).select('*').order('creado').order('id').range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)return out}}
 async function cargar(){
@@ -85,9 +95,9 @@ function pintar(){
     const pos=r.length?Math.round(r.filter(x=>x.puntuacion>=4).length/r.length*100):0;
     c.append(el('h2','',e.nombre),el('p','mut',`${r.length} respuestas · promedio ${prom} de 5 · ${pos}% puntuó 4 o 5`));
     for(let n=5;n>=1;n--){const p=r.length?Math.round(r.filter(x=>x.puntuacion===n).length/r.length*100):0;
-      const f=el('div','barra'),i=el('i'),b=el('b');b.style.width=p+'%';i.append(b);f.append(el('span','',n+' ★'),i,el('span','',p+'%'));c.append(f)}
+      const f=el('div','barra'),i=el('i'),b=el('b');b.style.width=p+'%';i.append(b);f.append(el('span','',NOMBRES[n-1]),i,el('span','',p+'%'));c.append(f)}
     const com=r.filter(x=>x.comentario);
-    if(com.length){const d=el('details');d.append(el('summary','',`Comentarios (${com.length})`),...com.map(x=>el('p','',`${x.puntuacion} ★ · ${x.comentario}`)));c.append(d)}
+    if(com.length){const d=el('details');d.append(el('summary','',`Comentarios (${com.length})`),...com.map(x=>el('p','',`${NOMBRES[x.puntuacion-1]} · ${x.comentario}`)));c.append(d)}
     const t=el('button','',e.activo?'Cerrar evaluación':'Reabrir evaluación');
     t.onclick=async()=>{const {error}=await db.from('ev_eventos').update({activo:!e.activo}).eq('id',e.id);if(error)alert(error.message);cargar()};
     c.append(el('p','mut',e.activo?'Abierto al público':'Cerrado'),t);return c}));
@@ -101,7 +111,7 @@ $('excel').onclick=()=>{
   XLSX.writeFile(libro,'evaluaciones.xlsx');
 };
 $('encuesta').onsubmit=async ev=>{ev.preventDefault();
-  if(!nota){$('aviso').textContent='Elige una puntuación del 1 al 5.';return}
+  if(!nota){$('aviso').textContent='Elige una cara antes de enviar.';return}
   $('enviar').disabled=true;
   const {error}=await db.from('ev_respuestas').insert({evento_id:$('evento').value,puntuacion:nota,comentario:$('comentario').value.trim()||null});
   $('enviar').disabled=false;
