@@ -10,8 +10,8 @@
 <meta name="theme-color" content="#fdf6a8">
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2224%22%20fill%3D%22%23fdf6a8%22/%3E%3Cpath%20d%3D%22M50%2010Q55%209%2057%2027L73%2016Q80%2017%2070%2035L89%2039Q93%2046%2074%2053L85%2071Q83%2078%2065%2070L60%2089Q53%2093%2047%2074L29%2086Q22%2083%2031%2066L11%2060Q9%2053%2027%2047L17%2029Q21%2022%2038%2032Z%22%20fill%3D%22%234f4fc0%22%20stroke%3D%22%234f4fc0%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fdf6a8%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M40%2045v3M60%2045v3M39%2057Q50%2067%2061%2057%22/%3E%3C/g%3E%3C/svg%3E">
 <style>
-:root{color-scheme:light dark;--bg:#f7f7f5;--card:#fff;--ink:#17171a;--mut:#6b6b73;--line:#dcdcd8;--acc:#2657a3;--on:#fff}
-@media(prefers-color-scheme:dark){:root{--bg:#121214;--card:#1c1c20;--ink:#f1f1f3;--mut:#a3a3ab;--line:#33333a;--acc:#8db1ea;--on:#10131a}}
+:root{color-scheme:light;--bg:#f7f7f5;--card:#fff;--ink:#17171a;--mut:#6b6b73;--line:#dcdcd8;--acc:#2657a3;--on:#fff}
+:root[data-theme=dark]{color-scheme:dark;--bg:#121214;--card:#1c1c20;--ink:#f1f1f3;--mut:#a3a3ab;--line:#33333a;--acc:#8db1ea;--on:#10131a}
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
 main,header{max-width:640px;margin:auto;padding:16px}
@@ -25,8 +25,8 @@ button{cursor:pointer}button.pri{background:var(--acc);color:var(--on);border-co
 .notas{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .notas button{padding:8px 2px}.notas svg{display:block;width:34px;margin:auto}.notas small{display:block;font-size:11px;margin-top:4px}
 .notas button[aria-pressed=true]{background:#4f4fc0;color:#fdf6a8;border-color:#4f4fc0}
-.grande{border-radius:28px;text-align:center;padding:28px 18px;margin-bottom:14px;background:var(--card)}
-.grande svg{display:block;width:140px;margin:0 auto 6px}.grande strong{font-size:28px}
+.grande{text-align:center;padding:8px 0 24px}
+.grande svg{display:block;width:min(200px,26vh);margin:0 auto 6px}.grande strong{font-size:28px}
 .fila{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.fila input{flex:1;width:auto}
 .barra{display:grid;grid-template-columns:72px 1fr 48px;gap:8px;align-items:center;font-size:14px}
 .barra i{display:block;height:10px;border-radius:9px;background:var(--line);overflow:hidden}
@@ -40,10 +40,22 @@ body[data-n]{--card:#ffffffa6;--ink:#2b2b2b;--mut:#44444a;--line:#2b2b2b26;--acc
 body[data-n="1"]{--bg:#f4a09c}body[data-n="2"]{--bg:#f8c9a0}body[data-n="3"]{--bg:#b7d7e8}body[data-n="4"]{--bg:#c3c8f7}body[data-n="5"]{--bg:#fdf6a8}
 .opcion{display:block;width:100%;text-align:left;margin-bottom:10px;padding:20px;border-radius:18px;font-weight:600}
 .nav{display:flex;justify-content:space-between;gap:10px}button:disabled{opacity:.45;cursor:default}
+body{display:flex;flex-direction:column;min-height:100dvh}
+header,main,footer{width:100%}header{max-width:640px}
+main{flex:1;display:flex;flex-direction:column;justify-content:center}
+#publico h1{text-align:center}
+.acciones{display:flex;gap:8px}.ico{display:grid;place-items:center;width:46px;padding:0;min-height:46px}
+.ico svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+:root[data-theme=dark] body[data-n]{--card:#ffffff14;--ink:#f6f6f8;--mut:#d0d0d8;--line:#ffffff33;--acc:#fdf6a8;--on:#222}
+:root[data-theme=dark] body[data-n="1"]{--bg:#5c2624}:root[data-theme=dark] body[data-n="2"]{--bg:#5a3a1f}:root[data-theme=dark] body[data-n="3"]{--bg:#1f4050}:root[data-theme=dark] body[data-n="4"]{--bg:#2f2f66}:root[data-theme=dark] body[data-n="5"]{--bg:#4c4618}
+dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);text-align:center;width:min(320px,90vw);padding:20px}
+:root[data-theme=dark] dialog{background:#1c1c20}body[data-n] dialog{background:var(--bg)}
+dialog::backdrop{background:#0008}#qr svg{display:block;width:100%;height:auto;background:#fff;border-radius:12px}#enlace{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
-<header><strong class="marca"><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2224%22%20fill%3D%22%23fdf6a8%22/%3E%3Cpath%20d%3D%22M50%2010Q55%209%2057%2027L73%2016Q80%2017%2070%2035L89%2039Q93%2046%2074%2053L85%2071Q83%2078%2065%2070L60%2089Q53%2093%2047%2074L29%2086Q22%2083%2031%2066L11%2060Q9%2053%2027%2047L17%2029Q21%2022%2038%2032Z%22%20fill%3D%22%234f4fc0%22%20stroke%3D%22%234f4fc0%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fdf6a8%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M40%2045v3M60%2045v3M39%2057Q50%2067%2061%2057%22/%3E%3C/g%3E%3C/svg%3E" alt="" width="40" height="40">Evaluación de eventos</strong><button id="acceso">Entrar</button></header>
+<header><img src="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2224%22%20fill%3D%22%23fdf6a8%22/%3E%3Cpath%20d%3D%22M50%2010Q55%209%2057%2027L73%2016Q80%2017%2070%2035L89%2039Q93%2046%2074%2053L85%2071Q83%2078%2065%2070L60%2089Q53%2093%2047%2074L29%2086Q22%2083%2031%2066L11%2060Q9%2053%2027%2047L17%2029Q21%2022%2038%2032Z%22%20fill%3D%22%234f4fc0%22%20stroke%3D%22%234f4fc0%22%20stroke-width%3D%223%22%20stroke-linejoin%3D%22round%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23fdf6a8%22%20stroke-width%3D%224%22%20stroke-linecap%3D%22round%22%3E%3Cpath%20d%3D%22M40%2045v3M60%2045v3M39%2057Q50%2067%2061%2057%22/%3E%3C/g%3E%3C/svg%3E" alt="" width="40" height="40"><div class="acciones"><button type="button" id="tema" class="ico"></button><button type="button" id="compartir" class="ico" aria-label="Compartir">
+<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4M5 11v9h14v-9"/></svg></button><button type="button" id="acceso">Entrar</button></div></header>
 <main>
 <section id="publico">
   <form id="encuesta">
@@ -79,6 +91,25 @@ body[data-n="1"]{--bg:#f4a09c}body[data-n="2"]{--bg:#f8c9a0}body[data-n="3"]{--b
 </section>
 </main>
 <footer><span class="firma" role="img" aria-label="by Clara."></span></footer>
+<dialog id="hoja" aria-label="Compartir la app">
+  <h2>Compartir</h2><div id="qr"></div><p class="mut" id="enlace"></p>
+  <p><button type="button" class="pri" id="enviarapp">Enviar la app</button> <button type="button" id="cerrar">Cerrar</button></p>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+(()=>{const g=id=>document.getElementById(id),r=document.documentElement,
+sol='<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>',
+luna='<svg viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.500 4a8.5 8.500 0 1 0 10.500 10.500Z"/></svg>';
+function tema(t){r.dataset.theme=t;g('tema').innerHTML=t==='dark'?sol:luna;g('tema').setAttribute('aria-label',t==='dark'?'Modo día':'Modo noche')}
+let t;try{t=localStorage.getItem('tema')}catch(e){}
+tema(t||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'));
+g('tema').onclick=()=>{const n=r.dataset.theme==='dark'?'light':'dark';tema(n);try{localStorage.setItem('tema',n)}catch(e){}};
+const url=location.href.split(/[?#]/)[0];
+g('compartir').onclick=()=>{try{const q=qrcode(0,'M');q.addData(url);q.make();g('qr').innerHTML=q.createSvgTag({cellSize:6,margin:24,scalable:true})}catch(e){g('qr').textContent='No se pudo crear el QR.'}g('enlace').textContent=url;g('hoja').showModal()};
+g('cerrar').onclick=()=>g('hoja').close();
+g('enviarapp').onclick=async()=>{try{if(navigator.share)await navigator.share({title:'Evaluación de eventos',url});else{await navigator.clipboard.writeText(url);g('enviarapp').textContent='Enlace copiado'}}catch(e){}};
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -90,7 +121,7 @@ let db,eventos=[],respuestas=[],nota=0,sesion=false;
 const NOMBRES=['Muy malo','Malo','Regular','Bueno','Excelente'];
 const BOCAS=['M30 70Q50 48 70 70','M33 68Q50 56 67 68','M34 64H66','M32 59Q50 76 68 59','M28 56Q50 58 72 56Q68 80 50 80Q32 80 28 56Z'];
 function cara(n){
-  const ojos=n===5?'<path d="M28 41Q35 32 42 41M58 41Q65 32 72 41"/>':n===1?'<path d="M28 33L41 39L28 45M72 33L59 39L72 45"/>':'<circle cx="35" cy="39" r="3"/><circle cx="65" cy="39" r="3"/>';
+  const ojos=n===5?'<path d="M28 41Q35 32 42 41M58 41Q65 32 72 41"/>':n===1?'<path d="M28 33L41 39L28 45M72 33L59 39L72 45"/>':'<circle cx="35" cy="39" r="3" fill="currentColor"/><circle cx="65" cy="39" r="3" fill="currentColor"/>';
   return `<svg viewBox="0 0 100 100" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="45"/>${ojos}<path d="${BOCAS[n-1]}"/></svg>`}
 for(let n=1;n<=5;n++){const b=el('button');b.type='button';b.innerHTML=cara(n);b.append(el('small','',NOMBRES[n-1]));b.onclick=()=>marcar(n);$('notas').append(b)}
 marcar(0);
