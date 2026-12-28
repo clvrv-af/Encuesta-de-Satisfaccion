@@ -73,6 +73,12 @@ body[data-n] .notas button[aria-pressed=false]{opacity:.6}
 #tiempo{height:5px;width:120px;margin:22px auto 6px;border-radius:9px;overflow:hidden;visibility:hidden}#tiempo.corre{visibility:visible;background:var(--line)}
 #tiempo i{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0)}#tiempo.corre i{animation:llenar 1s linear forwards}
 @keyframes llenar{to{transform:scaleX(1)}}
+body.conmenu{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+#menu{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;justify-content:space-between;gap:4px;width:min(360px,calc(100% - 28px));padding:6px;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:0 8px 24px #0002}
+#menu button{flex:1;display:grid;place-items:center;height:54px;padding:0;border:0;border-radius:18px;background:none}
+#menu button[aria-current=page]{background:#4f4fc0;color:#fdf6a8}
+#menu svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+body[data-n] #menu{background:var(--bg)}
 </style>
 </head>
 <body>
@@ -105,15 +111,16 @@ body[data-n] .notas button[aria-pressed=false]{opacity:.6}
     <p><button class="pri">Entrar</button></p><p id="error" role="alert"></p></form>
 </section>
 <section id="panel" hidden>
-  <h1>Resultados</h1>
+  <h1 id="titulo">Resumen</h1>
   <nav id="pestanas" aria-label="Eventos"></nav>
-  <div id="general" class="card"><h2>Ajustes</h2>
-    <form id="nuevo" class="fila"><input id="nombre" placeholder="Nombre del evento" required aria-label="Nombre del evento"><button class="pri">Agregar</button></form>
+  <div id="general" class="card"><h2>Administrar eventos</h2><p class="mut" id="lectura" hidden>Solo lectura: puedes ver y descargar resultados.</p>
+    <form id="nuevo" class="fila" hidden><input id="nombre" placeholder="Nombre del evento" required aria-label="Nombre del evento"><button class="pri">Agregar</button></form>
     <p><button type="button" class="pri" id="todo">Descargar todos los eventos</button></p></div>
   <div id="resultados"></div>
 </section>
 </main>
 <footer><span class="firma" role="img" aria-label="by Clara."></span></footer>
+<nav id="menu" aria-label="Menú" hidden><button type="button" data-pag="inicio" aria-label="Resumen" title="Resumen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/></svg></button><button type="button" data-pag="eventos" aria-label="Eventos" title="Eventos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button><button type="button" data-pag="encuesta" aria-label="Responder encuesta" title="Responder encuesta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.5 14q3.500 3 7 0M9 9.500v.100M15 9.500v.100"/></svg></button><button type="button" data-pag="ajustes" aria-label="Ajustes" title="Ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/></svg></button></nav>
 <dialog id="hoja" aria-label="Compartir la app">
   <h2>Compartir</h2><div id="qr"></div><p class="mut" id="enlace"></p>
   <p><button type="button" class="pri" id="enviarapp">Enviar la app</button> <button type="button" id="cerrar">Cerrar</button></p>
@@ -183,17 +190,17 @@ async function paso(p){
 document.querySelectorAll('[data-ir]').forEach(b=>b.onclick=()=>{$('aviso').textContent='';paso(+b.dataset.ir)});
 function listar(activos){
   $('lista').replaceChildren(...(activos.length?activos.map(e=>{const b=el('button','opcion',e.nombre);b.type='button';b.onclick=()=>{$('encuesta').reset();marcar(0);$('evento').value=e.id;$('aviso').textContent='';paso(2)};return b}):[el('p','mut','No hay eventos abiertos')]))}
-function vista(v){if(v!=='publico')delete document.body.dataset.n;else paso([...document.querySelectorAll('.paso')].findIndex(d=>!d.hidden)+1);for(const s of ['publico','login','panel'])$(s).hidden=s!==v;$('acceso').textContent=sesion?'Salir':v==='login'?'Volver':'Entrar'}
+function vista(v){$('menu').hidden=!sesion||v==='login';document.body.classList.toggle('conmenu',!$('menu').hidden);if(v==='publico')marcarMenu('encuesta');else if(v==='panel')marcarMenu(pagina);if(v!=='publico')delete document.body.dataset.n;else paso([...document.querySelectorAll('.paso')].findIndex(d=>!d.hidden)+1);for(const s of ['publico','login','panel'])$(s).hidden=s!==v;$('acceso').textContent=sesion?'Salir':v==='login'?'Volver':'Entrar'}
 async function todo(tabla){let out=[];for(let i=0;;i+=1000){const {data,error}=await db.from(tabla).select('*').order('creado').order('id').range(i,i+999);if(error)throw error;out=out.concat(data);if(data.length<1000)return out}}
 async function cargar(){
   try{
     eventos=await todo('ev_eventos');
     const activos=eventos.filter(e=>e.activo);
     $('evento').replaceChildren(new Option(activos.length?'Elige un evento':'No hay eventos abiertos',''),...activos.map(e=>new Option(e.nombre,e.id)));listar(activos);
-    if(sesion){respuestas=await todo('ev_respuestas');pintar()}
+    if(sesion){admin=(await db.rpc('ev_admin')).data===true;$('nuevo').hidden=!admin;$('lectura').hidden=admin;respuestas=await todo('ev_respuestas');pintar()}
   }catch(e){$('aviso').textContent='No se pudo cargar: '+e.message}
 }
-let pestana='general';
+let pestana='general',admin=false;
 const TONOS=['#e8453c','#ee7d2f','#3f9ff0','#8a7cee','#f6c915'];
 const de=e=>respuestas.filter(x=>x.evento_id===e.id);
 const media=r=>r.length?(r.reduce((a,x)=>a+x.puntuacion,0)/r.length).toFixed(1):'–';
@@ -217,16 +224,26 @@ function porDia(r){
 function resumen(titulo,r){
   const c=el('div','card entra'),pos=r.length?Math.round(r.filter(x=>x.puntuacion>=4).length/r.length*100):0;
   c.append(el('h2','',titulo),el('p','mut',`${r.length} respuestas · ${pos}% puntuó Bueno o Excelente`),anillo(r),leyenda(r));return c}
+const TITULOS={inicio:'Resumen',eventos:'Eventos',ajustes:'Ajustes'};
+let pagina='inicio';
+function marcarMenu(x){document.querySelectorAll('#menu button').forEach(b=>b.setAttribute('aria-current',b.dataset.pag===x?'page':'false'))}
+function ir(x){
+  if(x==='encuesta'){vista('publico');paso(1);return}
+  pagina=x;vista('panel');pintar();scrollTo(0,0)}
 function pintar(){
-  if(!eventos.some(e=>e.id===pestana))pestana='general';
-  $('pestanas').replaceChildren(...[{id:'general',nombre:'General'},...eventos].map(e=>{const b=el('button','',e.nombre);b.type='button';b.setAttribute('aria-pressed',e.id===pestana);b.onclick=()=>abrir(e.id);return b}));
-  $('general').hidden=pestana!=='general';
-  if(pestana==='general'){
+  if(!eventos.some(e=>e.id===pestana))pestana=eventos[0]?.id;
+  $('titulo').textContent=TITULOS[pagina];
+  if(!$('panel').hidden)marcarMenu(pagina);
+  $('pestanas').hidden=pagina!=='eventos';$('general').hidden=pagina!=='ajustes';
+  $('pestanas').replaceChildren(...eventos.map(e=>{const b=el('button','',e.nombre);b.type='button';b.setAttribute('aria-pressed',e.id===pestana);b.onclick=()=>abrir(e.id);return b}));
+  if(pagina==='ajustes'){$('resultados').replaceChildren();return}
+  if(pagina==='inicio'){
     const c=resumen('Todos los eventos',respuestas),p=el('div','card entra');p.append(el('h2','','Promedio por evento'));
     for(const e of eventos){const r=de(e),f=el('button','fevento'),i=el('i'),b=el('b');f.type='button';b.style.width=(r.length?media(r)*20:0)+'%';i.append(b);
       f.append(el('span','',e.nombre),el('strong','',media(r)),i);f.onclick=()=>abrir(e.id);p.append(f)}
     if(!eventos.length)p.append(el('p','mut','Todavía no hay eventos.'));
     $('resultados').replaceChildren(c,p);return}
+  if(!eventos.length){$('resultados').replaceChildren(el('p','mut','Todavía no hay eventos.'));return}
   const e=eventos.find(x=>x.id===pestana),r=de(e),c=resumen(e.nombre,r),d=el('div','card entra'),m=el('div','card entra'),a=el('div','card entra');
   d.append(el('h2','','Respuestas por día'),r.length?porDia(r):el('p','mut','Sin respuestas todavía.'));
   const com=r.filter(x=>x.comentario);m.append(el('h2','',`Comentarios (${com.length})`),...(com.length?com.map(x=>el('p','',`${NOMBRES[x.puntuacion-1]} · ${x.comentario}`)):[el('p','mut','Sin comentarios.')]));
@@ -241,9 +258,9 @@ function pintar(){
     if(!error){const x=await db.from('ev_eventos').delete().eq('id',e.id).select();error=x.error||(x.data.length?null:{message:'no tienes permiso'})}
     if(error){bo.disabled=false;alert('No se pudo eliminar: '+error.message)}else pestana='general';
     cargar()};
-  const bot=el('div','fila');bot.append(xl,t,bo);a.append(el('p','mut',e.activo?'Abierto al público':'Cerrado'),bot);
+  const bot=el('div','fila');bot.append(xl,...(admin?[t,bo]:[]));a.append(el('p','mut',e.activo?'Abierto al público':'Cerrado'),bot);
   $('resultados').replaceChildren(c,d,m,a)}
-function abrir(id){pestana=id;pintar();$('pestanas').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'center'})}
+function abrir(id){pagina='eventos';pestana=id;pintar();scrollTo(0,0);$('pestanas').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'center'})}
 function excel(lista,titulo){
   const nom=id=>(lista.find(e=>e.id===id)||{}).nombre||'',suyas=respuestas.filter(x=>lista.some(e=>e.id===x.evento_id));
   const libro=XLSX.utils.book_new();
@@ -270,10 +287,11 @@ async function salir(){
   // si Supabase no responde, se borra la sesión guardada en este celular
   if(fallo){try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload();return}
   $('acceso').disabled=false;sesion=false;vista('publico')}
+document.querySelectorAll('#menu button').forEach(b=>b.onclick=()=>ir(b.dataset.pag));
 $('acceso').onclick=()=>{if(sesion)salir();else vista($('login').hidden?'login':'publico')};
 if(URL_SB.startsWith('PEGA'))$('aviso').textContent='Falta conectar Supabase.';
 else{db=supabase.createClient(URL_SB,KEY);
-  db.auth.onAuthStateChange((_,s)=>{sesion=!!s;if(!s){respuestas=[];$('resultados').replaceChildren();$('pestanas').replaceChildren();pestana='general'}vista(s?'panel':'publico');setTimeout(cargar)})}
+  db.auth.onAuthStateChange((ev,s)=>{const antes=sesion;sesion=!!s;if(!s){respuestas=[];$('resultados').replaceChildren();$('pestanas').replaceChildren();pestana='general'}if(!s){pagina='inicio'}if(ev==='INITIAL_SESSION'||antes!==sesion)vista(s?'panel':'publico');setTimeout(cargar)})}
 </script>
 </body>
 </html>
