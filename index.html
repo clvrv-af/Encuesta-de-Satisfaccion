@@ -66,6 +66,7 @@ body{overflow-x:hidden}
 .fevento{display:grid;grid-template-columns:1fr auto;gap:6px;width:100%;text-align:left;border:0;background:none;padding:10px 0}
 .fevento span{overflow-wrap:anywhere}.fevento i{grid-column:1/-1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}.fevento b{display:block;height:100%;background:#8a7cee}
 @media(prefers-reduced-motion:no-preference){.entra{animation:entrar .55s cubic-bezier(.22,1,.36,1) backwards}}
+button.borrar{margin-left:auto;color:#c62f2a;border-color:#c62f2a}:root[data-theme=dark] button.borrar{color:#ff9a94;border-color:#ff9a94}
 </style>
 </head>
 <body>
@@ -225,7 +226,15 @@ function pintar(){
   const xl=el('button','pri','Descargar Excel'),t=el('button','',e.activo?'Cerrar evaluación':'Reabrir evaluación');
   xl.type=t.type='button';xl.onclick=()=>excel([e],e.nombre);
   t.onclick=async()=>{const {error}=await db.from('ev_eventos').update({activo:!e.activo}).eq('id',e.id);if(error)alert(error.message);cargar()};
-  const bot=el('div','fila');bot.append(xl,t);a.append(el('p','mut',e.activo?'Abierto al público':'Cerrado'),bot);
+  const bo=el('button','borrar','Eliminar evento');bo.type='button';
+  bo.onclick=async()=>{
+    if(!confirm(`¿Eliminar «${e.nombre}» y sus ${r.length} respuestas? No se puede deshacer.`))return;
+    bo.disabled=true;
+    let {error}=await db.from('ev_respuestas').delete().eq('evento_id',e.id);
+    if(!error){const x=await db.from('ev_eventos').delete().eq('id',e.id).select();error=x.error||(x.data.length?null:{message:'no tienes permiso'})}
+    if(error){bo.disabled=false;alert('No se pudo eliminar: '+error.message)}else pestana='general';
+    cargar()};
+  const bot=el('div','fila');bot.append(xl,t,bo);a.append(el('p','mut',e.activo?'Abierto al público':'Cerrado'),bot);
   $('resultados').replaceChildren(c,d,m,a)}
 function abrir(id){pestana=id;pintar();$('pestanas').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'center'})}
 function excel(lista,titulo){
