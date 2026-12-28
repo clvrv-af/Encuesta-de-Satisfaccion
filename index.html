@@ -193,7 +193,14 @@ $('encuesta').onsubmit=async ev=>{ev.preventDefault();
   $('encuesta').reset();marcar(0);paso(1);$('aviso').textContent='¡Gracias! Tu respuesta quedó registrada.'};
 $('nuevo').onsubmit=async ev=>{ev.preventDefault();const {error}=await db.from('ev_eventos').insert({nombre:$('nombre').value.trim()});if(error)return alert(error.message);$('nuevo').reset();cargar()};
 $('flogin').onsubmit=async ev=>{ev.preventDefault();const {error}=await db.auth.signInWithPassword({email:$('correo').value,password:$('clave').value});$('error').textContent=error?'Correo o contraseña incorrectos.':''};
-$('acceso').onclick=async()=>{if(sesion)await db.auth.signOut();else vista($('login').hidden?'login':'publico')};
+async function salir(){
+  $('acceso').disabled=true;$('acceso').textContent='Saliendo…';
+  let fallo=true;
+  try{fallo=!!(await Promise.race([db.auth.signOut({scope:'local'}),new Promise((_,no)=>setTimeout(no,4000))])).error}catch(e){}
+  // si Supabase no responde, se borra la sesión guardada en este celular
+  if(fallo){try{Object.keys(localStorage).filter(k=>k.startsWith('sb-')).forEach(k=>localStorage.removeItem(k))}catch(e){}location.reload();return}
+  $('acceso').disabled=false;sesion=false;vista('publico')}
+$('acceso').onclick=()=>{if(sesion)salir();else vista($('login').hidden?'login':'publico')};
 if(URL_SB.startsWith('PEGA'))$('aviso').textContent='Falta conectar Supabase.';
 else{db=supabase.createClient(URL_SB,KEY);
   db.auth.onAuthStateChange((_,s)=>{sesion=!!s;if(!s){respuestas=[];$('resultados').replaceChildren()}vista(s?'panel':'publico');setTimeout(cargar)})}
