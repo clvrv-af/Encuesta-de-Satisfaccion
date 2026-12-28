@@ -57,7 +57,7 @@ button{cursor:pointer}button.pri{background:var(--acc);color:var(--on);border-co
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
 // Pega aquí los datos de tu proyecto de Supabase
-const URL_SB='PEGA_TU_PROJECT_URL', KEY='PEGA_TU_PUBLISHABLE_KEY';
+const URL_SB='https://owjgnhqhxgkndlurwvrj.supabase.co', KEY='sb_publishable_UsMFKIV8LnBDZ_0HE8gs-A_dACNLWW_';
 const $=id=>document.getElementById(id);
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 let db,eventos=[],respuestas=[],nota=0,sesion=false;
@@ -111,4 +111,3 @@ else{db=supabase.createClient(URL_SB,KEY);
 </script>
 </body>
 </html>
-const URL_SB='https://owjgnhqhxgkndlurwvrj.supabase.co/rest/v1/', KEY='sb_publishable_UsMFKIV8LnBDZ_0HE8gs-A_dACNLWW_';
