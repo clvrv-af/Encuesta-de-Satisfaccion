@@ -71,7 +71,7 @@ button.borrar{margin-left:auto;color:#c62f2a;border-color:#c62f2a}:root[data-the
 .notas svg{width:100%;max-width:60px;transition:transform .3s}.notas button[aria-pressed=true] svg{transform:scale(1.25)}
 body[data-n] .notas button[aria-pressed=false]{opacity:.6}
 #tiempo{height:5px;width:120px;margin:22px auto 6px;border-radius:9px;overflow:hidden;visibility:hidden}#tiempo.corre{visibility:visible;background:var(--line)}
-#tiempo i{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0)}#tiempo.corre i{animation:llenar 3s linear forwards}
+#tiempo i{display:block;height:100%;background:var(--ink);transform-origin:left;transform:scaleX(0)}#tiempo.corre i{animation:llenar 1s linear forwards}
 @keyframes llenar{to{transform:scaleX(1)}}
 </style>
 </head>
@@ -165,7 +165,7 @@ function animar(n){
   const mover=ahora=>{const t=Math.max(0,Math.min(1,(ahora-inicio)/dura)),s=t<.5?4*t*t*t:1-(2-2*t)**3/2;
     actual=a.map((v,i)=>de[i]+(v-de[i])*s);$('grande').querySelector('svg').innerHTML=dibujo(actual);if(t<1)cuadro=requestAnimationFrame(mover)};
   cuadro=requestAnimationFrame(mover)}
-for(let n=1;n<=5;n++){const b=el('button');b.type='button';b.innerHTML=cara(n);b.setAttribute('aria-label',NOMBRES[n-1]);b.onclick=()=>{marcar(n);clearTimeout(espera);$('tiempo').classList.remove('corre');void $('tiempo').offsetWidth;$('tiempo').classList.add('corre');espera=setTimeout(()=>paso(3),3000)};$('notas').append(b)}
+for(let n=1;n<=5;n++){const b=el('button');b.type='button';b.innerHTML=cara(n);b.setAttribute('aria-label',NOMBRES[n-1]);b.onclick=()=>{marcar(n);clearTimeout(espera);$('tiempo').classList.remove('corre');void $('tiempo').offsetWidth;$('tiempo').classList.add('corre');espera=setTimeout(()=>paso(3),1000)};$('notas').append(b)}
 marcar(0);
 function marcar(n){nota=n;$('grande').querySelector('strong').textContent=n?NOMBRES[n-1]:'Elige una cara';animar(n||3);if(n)document.body.dataset.n=n;else delete document.body.dataset.n;[...$('notas').children].forEach((b,i)=>b.setAttribute('aria-pressed',i+1===n))}
 let turno=0,espera;
