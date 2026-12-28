@@ -166,7 +166,7 @@ async function paso(p){
   const mio=++turno,pasos=[...document.querySelectorAll('.paso')],antes=pasos.find(d=>!d.hidden);
   let salida;
   if(antes&&+antes.dataset.p!==p&&antes.animate&&antes.offsetParent&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-    salida=antes.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(-48px)'}}],{duration:220,easing:'ease-in',fill:'forwards'});
+    salida=antes.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(-48px)'}],{duration:220,easing:'ease-in',fill:'forwards'});
     await Promise.race([salida.finished,new Promise(r=>setTimeout(r,300))]).catch(()=>{});
     if(mio!==turno){salida.cancel();return}
   }
