@@ -51,6 +51,7 @@ main{flex:1;display:flex;flex-direction:column;justify-content:center}
 dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--ink);text-align:center;width:min(320px,90vw);padding:20px}
 :root[data-theme=dark] dialog{background:#1c1c20}body[data-n] dialog{background:var(--bg)}
 dialog::backdrop{background:#0008}#qr svg{display:block;width:100%;height:auto;background:#fff;border-radius:12px}#enlace{overflow-wrap:anywhere}
+.cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.cab h2{overflow-wrap:anywhere;min-width:0}.cab button{flex:none;font-size:14px;padding:8px 12px}
 </style>
 </head>
 <body>
@@ -86,7 +87,7 @@ dialog::backdrop{background:#0008}#qr svg{display:block;width:100%;height:auto;b
   <h1>Resultados</h1>
   <div class="card"><h2>Eventos</h2>
     <form id="nuevo" class="fila"><input id="nombre" placeholder="Nombre del evento" required aria-label="Nombre del evento"><button class="pri">Agregar</button></form></div>
-  <p><button id="excel" class="pri">Descargar Excel</button></p>
+  
   <div id="resultados"></div>
 </section>
 </main>
@@ -164,7 +165,8 @@ function pintar(){
     const r=respuestas.filter(x=>x.evento_id===e.id),c=el('div','card');
     const prom=r.length?(r.reduce((a,x)=>a+x.puntuacion,0)/r.length).toFixed(1):'–';
     const pos=r.length?Math.round(r.filter(x=>x.puntuacion>=4).length/r.length*100):0;
-    c.append(el('h2','',e.nombre),el('p','mut',`${r.length} respuestas · promedio ${prom} de 5 · ${pos}% puntuó 4 o 5`));
+    const cab=el('div','cab'),xl=el('button','pri','Descargar Excel');xl.type='button';xl.onclick=()=>excel(e);cab.append(el('h2','',e.nombre),xl);
+    c.append(cab,el('p','mut',`${r.length} respuestas · promedio ${prom} de 5 · ${pos}% puntuó 4 o 5`));
     for(let n=5;n>=1;n--){const p=r.length?Math.round(r.filter(x=>x.puntuacion===n).length/r.length*100):0;
       const f=el('div','barra'),i=el('i'),b=el('b');b.style.width=p+'%';i.append(b);f.append(el('span','',NOMBRES[n-1]),i,el('span','',p+'%'));c.append(f)}
     const com=r.filter(x=>x.comentario);
@@ -173,14 +175,15 @@ function pintar(){
     t.onclick=async()=>{const {error}=await db.from('ev_eventos').update({activo:!e.activo}).eq('id',e.id);if(error)alert(error.message);cargar()};
     c.append(el('p','mut',e.activo?'Abierto al público':'Cerrado'),t);return c}));
 }
-$('excel').onclick=()=>{
+function excel(ev){
+  const lista=[ev],suyas=respuestas.filter(x=>x.evento_id===ev.id);
   const libro=XLSX.utils.book_new(),nom=id=>(eventos.find(e=>e.id===id)||{}).nombre||'';
-  const resumen=eventos.map(e=>{const r=respuestas.filter(x=>x.evento_id===e.id);const f={Evento:e.nombre,Respuestas:r.length,Promedio:r.length?+(r.reduce((a,x)=>a+x.puntuacion,0)/r.length).toFixed(2):''};
+  const resumen=lista.map(e=>{const r=respuestas.filter(x=>x.evento_id===e.id);const f={Evento:e.nombre,Respuestas:r.length,Promedio:r.length?+(r.reduce((a,x)=>a+x.puntuacion,0)/r.length).toFixed(2):''};
     for(let n=1;n<=5;n++)f['% nota '+n]=r.length?Math.round(r.filter(x=>x.puntuacion===n).length/r.length*100):0;return f});
   XLSX.utils.book_append_sheet(libro,XLSX.utils.json_to_sheet(resumen),'Resumen');
-  XLSX.utils.book_append_sheet(libro,XLSX.utils.json_to_sheet(respuestas.map(x=>({Fecha:new Date(x.creado).toLocaleString('es-CL'),Evento:nom(x.evento_id),'Puntuación':x.puntuacion,Comentario:x.comentario||''}))),'Respuestas');
-  XLSX.writeFile(libro,'evaluaciones.xlsx');
-};
+  XLSX.utils.book_append_sheet(libro,XLSX.utils.json_to_sheet(suyas.map(x=>({Fecha:new Date(x.creado).toLocaleString('es-CL'),Evento:nom(x.evento_id),'Puntuación':x.puntuacion,Comentario:x.comentario||''}))),'Respuestas');
+  XLSX.writeFile(libro,'evaluacion-'+(ev.nombre.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'evento')+'.xlsx');
+}
 $('encuesta').onsubmit=async ev=>{ev.preventDefault();
   if(!nota){$('aviso').textContent='Elige una cara antes de enviar.';return}
   $('enviar').disabled=true;
