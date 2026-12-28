@@ -52,10 +52,20 @@ dialog{border:1px solid var(--line);border-radius:20px;background:var(--card);co
 :root[data-theme=dark] dialog{background:#1c1c20}body[data-n] dialog{background:var(--bg)}
 dialog::backdrop{background:#0008}#qr svg{display:block;width:100%;height:auto;background:#fff;border-radius:12px}#enlace{overflow-wrap:anywhere}
 .cab{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.cab h2{overflow-wrap:anywhere;min-width:0}.cab button{flex:none;font-size:14px;padding:8px 12px}
-@keyframes entrar{from{opacity:0;transform:translateY(22px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes entrar{from{opacity:0;transform:translateX(-48px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference){
 .paso:not([hidden]),#login:not([hidden]),#panel:not([hidden]),dialog[open]{animation:entrar .55s cubic-bezier(.22,1,.36,1) backwards}
 button{transition:transform .2s,background-color .3s,color .3s}button:active{transform:scale(.95)}}
+body{overflow-x:hidden}
+#pestanas{display:flex;gap:8px;overflow-x:auto;padding:2px 0 14px}#pestanas button{flex:none;border-radius:99px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pestanas [aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.anillo{position:relative;width:210px;margin:0 auto 14px}.anillo svg{display:block}
+.anillo div{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center}.anillo strong{font-size:48px;line-height:1.1}
+.leyenda div{display:grid;grid-template-columns:12px 1fr auto;gap:10px;align-items:center;padding:3px 0}.leyenda i{width:12px;height:12px;border-radius:50%}
+.columnas{display:flex;align-items:flex-end;justify-content:space-around;gap:6px}.columnas div{display:flex;flex-direction:column;align-items:center;gap:4px}.columnas i{width:22px;border-radius:99px;background:#8a7cee}
+.fevento{display:grid;grid-template-columns:1fr auto;gap:6px;width:100%;text-align:left;border:0;background:none;padding:10px 0}
+.fevento span{overflow-wrap:anywhere}.fevento i{grid-column:1/-1;height:10px;border-radius:99px;background:var(--line);overflow:hidden}.fevento b{display:block;height:100%;background:#8a7cee}
+@media(prefers-reduced-motion:no-preference){.entra{animation:entrar .55s cubic-bezier(.22,1,.36,1) backwards}}
 </style>
 </head>
 <body>
@@ -89,9 +99,10 @@ button{transition:transform .2s,background-color .3s,color .3s}button:active{tra
 </section>
 <section id="panel" hidden>
   <h1>Resultados</h1>
-  <div class="card"><h2>Eventos</h2>
-    <form id="nuevo" class="fila"><input id="nombre" placeholder="Nombre del evento" required aria-label="Nombre del evento"><button class="pri">Agregar</button></form></div>
-  
+  <nav id="pestanas" aria-label="Eventos"></nav>
+  <div id="general" class="card"><h2>Ajustes</h2>
+    <form id="nuevo" class="fila"><input id="nombre" placeholder="Nombre del evento" required aria-label="Nombre del evento"><button class="pri">Agregar</button></form>
+    <p><button type="button" class="pri" id="todo">Descargar todos los eventos</button></p></div>
   <div id="resultados"></div>
 </section>
 </main>
@@ -155,7 +166,7 @@ async function paso(p){
   const mio=++turno,pasos=[...document.querySelectorAll('.paso')],antes=pasos.find(d=>!d.hidden);
   let salida;
   if(antes&&+antes.dataset.p!==p&&antes.animate&&antes.offsetParent&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-    salida=antes.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateY(-14px) scale(.98)'}],{duration:220,easing:'ease-in',fill:'forwards'});
+    salida=antes.animate([{opacity:1,transform:'none'},{opacity:0,transform:'translateX(48px)'}],{duration:220,easing:'ease-in',fill:'forwards'});
     await Promise.race([salida.finished,new Promise(r=>setTimeout(r,300))]).catch(()=>{});
     if(mio!==turno){salida.cancel();return}
   }
@@ -174,30 +185,59 @@ async function cargar(){
     if(sesion){respuestas=await todo('ev_respuestas');pintar()}
   }catch(e){$('aviso').textContent='No se pudo cargar: '+e.message}
 }
+let pestana='general';
+const TONOS=['#e8453c','#ee7d2f','#3f9ff0','#8a7cee','#f6c915'];
+const de=e=>respuestas.filter(x=>x.evento_id===e.id);
+const media=r=>r.length?(r.reduce((a,x)=>a+x.puntuacion,0)/r.length).toFixed(1):'–';
+function anillo(r){
+  const c=el('div','anillo'),partes=[5,4,3,2,1].map(n=>[n,r.filter(x=>x.puntuacion===n).length]).filter(x=>x[1]);
+  let ini=0,arcos='';const hueco=partes.length>1?5:0;
+  for(const [n,k] of partes){const largo=k/r.length*100;
+    arcos+=`<circle cx="60" cy="60" r="48" pathLength="100" stroke="${TONOS[n-1]}" stroke-dasharray="${Math.max(.1,largo-hueco)} 100" stroke-dashoffset="${-(ini+hueco/2)}"/>`;ini+=largo}
+  c.innerHTML=`<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke-width="12" stroke-linecap="round" transform="rotate(-90 60 60)">${arcos||'<circle cx="60" cy="60" r="48" stroke="var(--line)"/>'}</g></svg>`;
+  const t=el('div');t.append(el('strong','',media(r)),el('span','mut','de 5'));c.append(t);return c}
+function leyenda(r){
+  const u=el('div','leyenda');
+  for(let n=5;n>=1;n--){const k=r.filter(x=>x.puntuacion===n).length,f=el('div'),p=el('i');p.style.background=TONOS[n-1];
+    f.append(p,el('span','',NOMBRES[n-1]),el('b','',`${k} · ${r.length?Math.round(k/r.length*100):0}%`));u.append(f)}
+  return u}
+function porDia(r){
+  const dias={};for(const x of r){const d=new Date(x.creado).toLocaleDateString('es-CL',{day:'2-digit',month:'2-digit'});dias[d]=(dias[d]||0)+1}
+  const lista=Object.entries(dias).slice(-7),max=Math.max(1,...lista.map(x=>x[1])),g=el('div','columnas');
+  for(const [d,k] of lista){const col=el('div'),b=el('i');b.style.height=k/max*90+'px';col.append(el('b','',k),b,el('span','mut',d));g.append(col)}
+  return g}
+function resumen(titulo,r){
+  const c=el('div','card entra'),pos=r.length?Math.round(r.filter(x=>x.puntuacion>=4).length/r.length*100):0;
+  c.append(el('h2','',titulo),el('p','mut',`${r.length} respuestas · ${pos}% puntuó Bueno o Excelente`),anillo(r),leyenda(r));return c}
 function pintar(){
-  $('resultados').replaceChildren(...eventos.map(e=>{
-    const r=respuestas.filter(x=>x.evento_id===e.id),c=el('div','card');
-    const prom=r.length?(r.reduce((a,x)=>a+x.puntuacion,0)/r.length).toFixed(1):'–';
-    const pos=r.length?Math.round(r.filter(x=>x.puntuacion>=4).length/r.length*100):0;
-    const cab=el('div','cab'),xl=el('button','pri','Descargar Excel');xl.type='button';xl.onclick=()=>excel(e);cab.append(el('h2','',e.nombre),xl);
-    c.append(cab,el('p','mut',`${r.length} respuestas · promedio ${prom} de 5 · ${pos}% puntuó 4 o 5`));
-    for(let n=5;n>=1;n--){const p=r.length?Math.round(r.filter(x=>x.puntuacion===n).length/r.length*100):0;
-      const f=el('div','barra'),i=el('i'),b=el('b');b.style.width=p+'%';i.append(b);f.append(el('span','',NOMBRES[n-1]),i,el('span','',p+'%'));c.append(f)}
-    const com=r.filter(x=>x.comentario);
-    if(com.length){const d=el('details');d.append(el('summary','',`Comentarios (${com.length})`),...com.map(x=>el('p','',`${NOMBRES[x.puntuacion-1]} · ${x.comentario}`)));c.append(d)}
-    const t=el('button','',e.activo?'Cerrar evaluación':'Reabrir evaluación');
-    t.onclick=async()=>{const {error}=await db.from('ev_eventos').update({activo:!e.activo}).eq('id',e.id);if(error)alert(error.message);cargar()};
-    c.append(el('p','mut',e.activo?'Abierto al público':'Cerrado'),t);return c}));
-}
-function excel(ev){
-  const lista=[ev],suyas=respuestas.filter(x=>x.evento_id===ev.id);
-  const libro=XLSX.utils.book_new(),nom=id=>(eventos.find(e=>e.id===id)||{}).nombre||'';
-  const resumen=lista.map(e=>{const r=respuestas.filter(x=>x.evento_id===e.id);const f={Evento:e.nombre,Respuestas:r.length,Promedio:r.length?+(r.reduce((a,x)=>a+x.puntuacion,0)/r.length).toFixed(2):''};
-    for(let n=1;n<=5;n++)f['% nota '+n]=r.length?Math.round(r.filter(x=>x.puntuacion===n).length/r.length*100):0;return f});
-  XLSX.utils.book_append_sheet(libro,XLSX.utils.json_to_sheet(resumen),'Resumen');
+  if(!eventos.some(e=>e.id===pestana))pestana='general';
+  $('pestanas').replaceChildren(...[{id:'general',nombre:'General'},...eventos].map(e=>{const b=el('button','',e.nombre);b.type='button';b.setAttribute('aria-pressed',e.id===pestana);b.onclick=()=>abrir(e.id);return b}));
+  $('general').hidden=pestana!=='general';
+  if(pestana==='general'){
+    const c=resumen('Todos los eventos',respuestas),p=el('div','card entra');p.append(el('h2','','Promedio por evento'));
+    for(const e of eventos){const r=de(e),f=el('button','fevento'),i=el('i'),b=el('b');f.type='button';b.style.width=(r.length?media(r)*20:0)+'%';i.append(b);
+      f.append(el('span','',e.nombre),el('strong','',media(r)),i);f.onclick=()=>abrir(e.id);p.append(f)}
+    if(!eventos.length)p.append(el('p','mut','Todavía no hay eventos.'));
+    $('resultados').replaceChildren(c,p);return}
+  const e=eventos.find(x=>x.id===pestana),r=de(e),c=resumen(e.nombre,r),d=el('div','card entra'),m=el('div','card entra'),a=el('div','card entra');
+  d.append(el('h2','','Respuestas por día'),r.length?porDia(r):el('p','mut','Sin respuestas todavía.'));
+  const com=r.filter(x=>x.comentario);m.append(el('h2','',`Comentarios (${com.length})`),...(com.length?com.map(x=>el('p','',`${NOMBRES[x.puntuacion-1]} · ${x.comentario}`)):[el('p','mut','Sin comentarios.')]));
+  const xl=el('button','pri','Descargar Excel'),t=el('button','',e.activo?'Cerrar evaluación':'Reabrir evaluación');
+  xl.type=t.type='button';xl.onclick=()=>excel([e],e.nombre);
+  t.onclick=async()=>{const {error}=await db.from('ev_eventos').update({activo:!e.activo}).eq('id',e.id);if(error)alert(error.message);cargar()};
+  const bot=el('div','fila');bot.append(xl,t);a.append(el('p','mut',e.activo?'Abierto al público':'Cerrado'),bot);
+  $('resultados').replaceChildren(c,d,m,a)}
+function abrir(id){pestana=id;pintar();$('pestanas').querySelector('[aria-pressed=true]').scrollIntoView({block:'nearest',inline:'center'})}
+function excel(lista,titulo){
+  const nom=id=>(lista.find(e=>e.id===id)||{}).nombre||'',suyas=respuestas.filter(x=>lista.some(e=>e.id===x.evento_id));
+  const libro=XLSX.utils.book_new();
+  const filas=lista.map(e=>{const r=de(e),f={Evento:e.nombre,Respuestas:r.length,Promedio:r.length?+(r.reduce((a,x)=>a+x.puntuacion,0)/r.length).toFixed(2):''};
+    for(let n=1;n<=5;n++)f['% '+NOMBRES[n-1]]=r.length?Math.round(r.filter(x=>x.puntuacion===n).length/r.length*100):0;return f});
+  XLSX.utils.book_append_sheet(libro,XLSX.utils.json_to_sheet(filas),'Resumen');
   XLSX.utils.book_append_sheet(libro,XLSX.utils.json_to_sheet(suyas.map(x=>({Fecha:new Date(x.creado).toLocaleString('es-CL'),Evento:nom(x.evento_id),'Puntuación':x.puntuacion,Comentario:x.comentario||''}))),'Respuestas');
-  XLSX.writeFile(libro,'evaluacion-'+(ev.nombre.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'evento')+'.xlsx');
+  XLSX.writeFile(libro,'evaluacion-'+(titulo.replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-|-$/g,'')||'evento')+'.xlsx');
 }
+$('todo').onclick=()=>excel(eventos,'todos-los-eventos');
 $('encuesta').onsubmit=async ev=>{ev.preventDefault();
   if(!nota){$('aviso').textContent='Elige una cara antes de enviar.';return}
   $('enviar').disabled=true;
@@ -217,7 +257,7 @@ async function salir(){
 $('acceso').onclick=()=>{if(sesion)salir();else vista($('login').hidden?'login':'publico')};
 if(URL_SB.startsWith('PEGA'))$('aviso').textContent='Falta conectar Supabase.';
 else{db=supabase.createClient(URL_SB,KEY);
-  db.auth.onAuthStateChange((_,s)=>{sesion=!!s;if(!s){respuestas=[];$('resultados').replaceChildren()}vista(s?'panel':'publico');setTimeout(cargar)})}
+  db.auth.onAuthStateChange((_,s)=>{sesion=!!s;if(!s){respuestas=[];$('resultados').replaceChildren();$('pestanas').replaceChildren();pestana='general'}vista(s?'panel':'publico');setTimeout(cargar)})}
 </script>
 </body>
 </html>
